@@ -40,6 +40,17 @@ void settings_set_smb_url(const string& url);
 void settings_set_smb_user(const string& user);
 void settings_set_smb_passwd(const string& passwd);
 
+//-----WebSocket--------------------------------------------------
+
+#define MAX_LEN_WS_URL 256
+
+string& settings_get_ws_url();
+string& settings_get_ws_headers();
+string& settings_get_ws_subprotocol();
+void settings_set_ws_url(const string& url);
+void settings_set_ws_headers(const string& headers);
+void settings_set_ws_subprotocol(const string& subprotocol);
+
 //-----ROM--------------------------------------------------------
 
 #define SETTINGS_MAX_ROMS 5

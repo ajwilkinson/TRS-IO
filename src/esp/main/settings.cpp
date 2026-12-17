@@ -154,6 +154,57 @@ static void init_smb_credentials()
 }
 
 
+//-----WebSocket--------------------------------------------------
+
+#define WS_KEY_URL "ws_url"
+#define WS_KEY_HEADERS "ws_headers"
+#define WS_KEY_SUBPROTOCOL "ws_subproto"
+
+static string ws_url;
+static string ws_headers;
+static string ws_subprotocol;
+
+string& settings_get_ws_url()
+{
+  return ws_url;
+}
+
+string& settings_get_ws_headers()
+{
+  return ws_headers;
+}
+
+string& settings_get_ws_subprotocol()
+{
+  return ws_subprotocol;
+}
+
+void settings_set_ws_url(const string& url)
+{
+  nvs_set_str(storage, WS_KEY_URL, url.c_str());
+  ws_url = url;
+}
+
+void settings_set_ws_headers(const string& headers)
+{
+  nvs_set_str(storage, WS_KEY_HEADERS, headers.c_str());
+  ws_headers = headers;
+}
+
+void settings_set_ws_subprotocol(const string& subprotocol)
+{
+  nvs_set_str(storage, WS_KEY_SUBPROTOCOL, subprotocol.c_str());
+  ws_subprotocol = subprotocol;
+}
+
+static void init_ws_settings()
+{
+  get_nvs_string(WS_KEY_URL, ws_url);
+  get_nvs_string(WS_KEY_HEADERS, ws_headers);
+  get_nvs_string(WS_KEY_SUBPROTOCOL, ws_subprotocol);
+}
+
+
 //-----ROM--------------------------------------------------------
 
 #define KEY_ROM_PREFIX "rom_"
@@ -389,6 +440,7 @@ void init_settings()
   init_tz();
   init_wifi_credentials();
   init_smb_credentials();
+  init_ws_settings();
   init_rom();
   init_screen_color();
   init_printer_en();

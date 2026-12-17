@@ -47,6 +47,10 @@ interface Status {
     smb_url: string,
     smb_user: string,
     smb_passwd: string,
+    // WebSocket (single target, connected on request from the TRS-80):
+    ws_url: string,
+    ws_headers: string,
+    ws_subprotocol: string,
     // Current local time:
     time: string,
     // Error connecting to SMB, or empty string if connected:
@@ -338,6 +342,9 @@ function updateSettingsForm(status: Status): void {
     updateSettingsField("smb_url", status.smb_url);
     updateSettingsField("smb_user", status.smb_user);
     updateSettingsField("smb_passwd", status.smb_passwd);
+    updateSettingsField("ws_url", status.ws_url);
+    updateSettingsField("ws_headers", status.ws_headers);
+    updateSettingsField("ws_subprotocol", status.ws_subprotocol);
 
     const keyboardSelect = document.getElementById("keyboard_layout") as HTMLSelectElement;
     keyboardSelect.selectedIndex = status.keyboard_layout;
@@ -1075,6 +1082,9 @@ async function saveSettings(): Promise<void> {
         smb_url: getSettingsField("smb_url"),
         smb_user: getSettingsField("smb_user"),
         smb_passwd: getSettingsField("smb_passwd"),
+        ws_url: getSettingsField("ws_url"),
+        ws_headers: getSettingsField("ws_headers"),
+        ws_subprotocol: getSettingsField("ws_subprotocol"),
         keyboard_layout: keyboardSelect.selectedIndex,
     };
 

@@ -180,6 +180,11 @@ uint8_t TrsIO::inZ80() {
     return *nextByteToSend++;
 }
 
+bool TrsIO::isIdle() {
+    return (state == STATE_NEXT_MODULE) ||
+           (state == STATE_SEND && nextByteToSend == sendPtr);
+}
+
 bool TrsIO::processInBackground() {
   deferDoneFlag = false;
   currentModule->process();

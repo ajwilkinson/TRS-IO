@@ -689,6 +689,10 @@ static bool mongoose_handle_config(struct mg_http_message* message,
   smb_connect |= extract_post_param(json, "smb_user", settings_set_smb_user, settings_get_smb_user);
   smb_connect |= extract_post_param(json, "smb_passwd", settings_set_smb_passwd, settings_get_smb_passwd);
 
+  extract_post_param(json, "ws_url", settings_set_ws_url, settings_get_ws_url);
+  extract_post_param(json, "ws_headers", settings_set_ws_headers, settings_get_ws_headers);
+  extract_post_param(json, "ws_subprotocol", settings_set_ws_subprotocol, settings_get_ws_subprotocol);
+
   extract_post_param(json, "color", set_screen_color, get_screen_color);
   extract_post_param(json, "printer_en", set_printer_en, get_printer_en);
   extract_post_param(json, "audio_output", set_audio_output, get_audio_output);
@@ -766,6 +770,15 @@ static void mongoose_handle_status(char** response,
   }
   if (!smb_passwd.empty()) {
     cJSON_AddStringToObject(s, "smb_passwd", smb_passwd.c_str());
+  }
+  if (!settings_get_ws_url().empty()) {
+    cJSON_AddStringToObject(s, "ws_url", settings_get_ws_url().c_str());
+  }
+  if (!settings_get_ws_headers().empty()) {
+    cJSON_AddStringToObject(s, "ws_headers", settings_get_ws_headers().c_str());
+  }
+  if (!settings_get_ws_subprotocol().empty()) {
+    cJSON_AddStringToObject(s, "ws_subprotocol", settings_get_ws_subprotocol().c_str());
   }
   cJSON_AddNumberToObject(s, "keyboard_layout", settings_get_keyb_layout());
   cJSON_AddNumberToObject(s, "printer_en", settings_get_printer_en() ? 1 : 0);

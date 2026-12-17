@@ -14,6 +14,7 @@
 #include "esp_task.h"
 #include "esp_event.h"
 #include "tcpip.h"
+#include "websocket.h"
 #include "retrostore.h"
 #include "retrostore-defs.h"
 #include <string.h>
@@ -275,7 +276,15 @@ static void IRAM_ATTR io_task(void* p)
   evt_signal(EVT_ESP_READY);
 
   while(true) {
-    while (!esp_req_triggered) ;
+    while (!esp_req_triggered) {
+      // Phase 1 async notification: when WebSocket data arrives and the
+      // port 31 parser is idle, signal "done" without a command so the Z80
+      // driver sees the TRS-IO ready bit on its next heartbeat. Doing it
+      // here keeps it atomic with respect to Z80 port 31 accesses.
+      if (!trigger_trs_io_action && TrsIO::isIdle() && ws_take_notify()) {
+        spi_trs_io_done();
+      }
+    }
     esp_req_triggered = false;
 #ifndef CONFIG_TRS_IO_PP
     // Read pins [S2..S0,A3..A0]

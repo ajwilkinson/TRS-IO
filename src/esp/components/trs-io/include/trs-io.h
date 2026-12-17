@@ -253,6 +253,9 @@ protected:
 
 public:
     static bool processInBackground();
+    // True when no port 31 command is partially received or has unread
+    // response bytes. Only meaningful when called from the io task.
+    static bool isIdle();
     static unsigned long getSendBufferFreeSize() {
         return (sendBuffer + TRS_IO_MAX_SEND_BUFFER) - sendPtr;
     }
