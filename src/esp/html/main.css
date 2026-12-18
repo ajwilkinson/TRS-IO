@@ -100,7 +100,7 @@ button:hover {
     flex-grow: 1;
 }
 
-input, select {
+input, select, textarea {
     font-family: monospace;
     font-size: 18px;
     background: rgb(255 255 255 / 20%);
@@ -436,6 +436,11 @@ article:has(input[name=active-article]:not(:checked)) {
 
             input {
                 width: 20em;
+            }
+
+            textarea {
+                width: 20em;
+                font-size: 12px;
             }
 
             .pill {

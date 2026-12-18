@@ -359,6 +359,42 @@
                             </div>
                         </section>
 
+                        <section>
+                            <h2>WebSocket</h2>
+
+                            <div class="form-row">
+                                <label for="ws_url">URL:</label>
+                                <div class="form-inputs">
+                                    <input type="text" id="ws_url" placeholder="wss://example.com/path">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <label for="ws_headers">Headers:</label>
+                                <div class="form-inputs">
+                                    <input type="text" id="ws_headers" placeholder="Authorization: Bearer ...">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <label for="ws_subprotocol">Subprotocol:</label>
+                                <div class="form-inputs">
+                                    <input type="text" id="ws_subprotocol">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <label>Certificates:</label>
+                                <div class="form-inputs">
+                                    <label class="pill"><input type="radio" name="ws_insecure" value="0">Verify</label>
+                                    <label class="pill"><input type="radio" name="ws_insecure" value="1">Accept any (insecure)</label>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <label for="ws_ca_pem">Trusted cert:</label>
+                                <div class="form-inputs">
+                                    <textarea id="ws_ca_pem" rows="4" placeholder="Optional. Paste a server's self-signed certificate (PEM) to trust it."></textarea>
+                                </div>
+                            </div>
+                        </section>
+
                         <div class="button-set-equal-sizes">
                             <button id="saveSettings">Save</button>
                             <button id="revertSettings">Revert</button>

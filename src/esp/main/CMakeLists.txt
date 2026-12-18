@@ -24,6 +24,7 @@ idf_component_register(SRCS ${src}
                                 mdns
                                 retrostore
                                 tcpip
+                                websocket
                                 trs-fs
                                 trs-io
                                 keyb
