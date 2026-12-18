@@ -159,10 +159,14 @@ static void init_smb_credentials()
 #define WS_KEY_URL "ws_url"
 #define WS_KEY_HEADERS "ws_headers"
 #define WS_KEY_SUBPROTOCOL "ws_subproto"
+#define WS_KEY_INSECURE "ws_insecure"
+#define WS_KEY_CA_PEM "ws_ca_pem"
 
 static string ws_url;
 static string ws_headers;
 static string ws_subprotocol;
+static string ws_insecure;
+static string ws_ca_pem;
 
 string& settings_get_ws_url()
 {
@@ -197,11 +201,40 @@ void settings_set_ws_subprotocol(const string& subprotocol)
   ws_subprotocol = subprotocol;
 }
 
+string& settings_get_ws_insecure()
+{
+  return ws_insecure;
+}
+
+bool settings_ws_accept_any_cert()
+{
+  return ws_insecure == "1";
+}
+
+string& settings_get_ws_ca_pem()
+{
+  return ws_ca_pem;
+}
+
+void settings_set_ws_insecure(const string& insecure)
+{
+  nvs_set_str(storage, WS_KEY_INSECURE, insecure.c_str());
+  ws_insecure = insecure;
+}
+
+void settings_set_ws_ca_pem(const string& pem)
+{
+  nvs_set_str(storage, WS_KEY_CA_PEM, pem.c_str());
+  ws_ca_pem = pem;
+}
+
 static void init_ws_settings()
 {
   get_nvs_string(WS_KEY_URL, ws_url);
   get_nvs_string(WS_KEY_HEADERS, ws_headers);
   get_nvs_string(WS_KEY_SUBPROTOCOL, ws_subprotocol);
+  get_nvs_string(WS_KEY_INSECURE, ws_insecure);
+  get_nvs_string(WS_KEY_CA_PEM, ws_ca_pem);
 }
 
 

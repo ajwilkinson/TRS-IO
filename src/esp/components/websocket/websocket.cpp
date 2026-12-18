@@ -13,6 +13,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_crt_bundle.h"
+#include "mbedtls/ssl.h"
 #include "esp_websocket_client.h"
 
 /****
@@ -204,6 +205,14 @@ static void destroy_client()
   client = nullptr;
 }
 
+// Used in place of esp_crt_bundle_attach when the user chose to accept any
+// server certificate. esp-tls sets VERIFY_REQUIRED just before calling this.
+static esp_err_t accept_any_cert_attach(void* conf)
+{
+  mbedtls_ssl_conf_authmode((mbedtls_ssl_config*) conf, MBEDTLS_SSL_VERIFY_NONE);
+  return ESP_OK;
+}
+
 static void do_connect(const char* url)
 {
   destroy_client();
@@ -226,8 +235,18 @@ static void do_connect(const char* url)
   cfg.task_stack = 6 * 1024;
   cfg.headers = headers.empty() ? NULL : headers.c_str();
   cfg.subprotocol = subprotocol.empty() ? NULL : subprotocol.c_str();
+  static std::string ca_pem;
+  ca_pem = settings_get_ws_ca_pem();
   if (strncmp(url, "wss://", 6) == 0) {
-    cfg.crt_bundle_attach = esp_crt_bundle_attach;
+    if (settings_ws_accept_any_cert()) {
+      ESP_LOGW(TAG, "Server certificate verification is OFF");
+      cfg.crt_bundle_attach = accept_any_cert_attach;
+    } else if (!ca_pem.empty()) {
+      // Trust exactly this certificate, e.g. a self-signed server cert.
+      cfg.cert_pem = ca_pem.c_str();
+    } else {
+      cfg.crt_bundle_attach = esp_crt_bundle_attach;
+    }
   }
 
   client = esp_websocket_client_init(&cfg);

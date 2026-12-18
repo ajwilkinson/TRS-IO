@@ -50,6 +50,14 @@ string& settings_get_ws_subprotocol();
 void settings_set_ws_url(const string& url);
 void settings_set_ws_headers(const string& headers);
 void settings_set_ws_subprotocol(const string& subprotocol);
+// "1" = accept any server certificate (self-signed, expired, wrong name).
+string& settings_get_ws_insecure();
+bool settings_ws_accept_any_cert();
+void settings_set_ws_insecure(const string& insecure);
+// Optional PEM certificate to trust instead of the CA bundle (for example
+// a server's self-signed certificate).
+string& settings_get_ws_ca_pem();
+void settings_set_ws_ca_pem(const string& pem);
 
 //-----ROM--------------------------------------------------------
 

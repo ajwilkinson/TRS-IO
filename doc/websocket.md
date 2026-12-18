@@ -13,8 +13,12 @@ Set these in the web UI under Settings, WebSocket:
 | URL         | Target, for example `wss://example.com/chat`. Used when CONNECT is sent with an empty URL. |
 | Headers     | Optional extra HTTP header line(s) for the handshake, for example `Authorization: Bearer abc`. |
 | Subprotocol | Optional `Sec-WebSocket-Protocol` value. |
+| Certificates | Verify (default), or Accept any (insecure): skips all `wss://` server certificate checks. |
+| Trusted cert | Optional PEM certificate, for example a server's self-signed certificate. When set, only this certificate is trusted instead of the CA bundle. The host name must still match the certificate. |
 
-`wss://` servers are verified against ESP-IDF's common CA bundle. The ESP only
+By default `wss://` servers are verified against ESP-IDF's common CA bundle.
+For a self-signed server, prefer pasting its certificate into Trusted cert;
+use Accept any only on a network you trust. The ESP only
 connects when the TRS-80 sends CONNECT, and it does not reconnect by itself.
 
 ## Port 31 protocol (module 2)
