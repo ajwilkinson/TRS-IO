@@ -38,6 +38,8 @@ or `1` followed by an error byte.
 | 4   | RECV    | max bytes (2 bytes, at most 4096) | `0`, opcode, flags, length (2 bytes), data |
 | 5   | SET_IRQ | 0 off, 1 on | `0` |
 | 6   | CLOSE   | none | `0` |
+| 7   | SET_DRIVER | address (2 bytes) | `0`. Used by WSDRV/CMD to register its jump table. |
+| 8   | GET_DRIVER | none | `0`, address (2 bytes), 0 when no driver registered |
 
 State: `0` down, `1` connecting, `2` up.
 
@@ -66,4 +68,6 @@ driver can check that bit from the heartbeat interrupt and fetch data with RECV.
 The ESP raises the bit again after each RECV while more data is waiting, and on
 every connect or disconnect. Leave SET_IRQ off when polling from BASIC.
 
-See `examples/trs-nic/WSECHO.BAS` for a polled example.
+See `examples/trs-nic/WSECHO.BAS` for a polled example, and `src/trs/wsdrv` plus `examples/websocket` for the resident driver and its language bindings.
+
+The address from GET_DRIVER can be stale after a reboot of the TRS-80. Check the signature `WSDRV` at address + 18 before calling into it.

@@ -340,6 +340,8 @@ public:
     addCommand(static_cast<cmd_t>(&WebSocketModule::doRecv), "I");
     addCommand(static_cast<cmd_t>(&WebSocketModule::doSetIrq), "B");
     addCommand(static_cast<cmd_t>(&WebSocketModule::doClose), "");
+    addCommand(static_cast<cmd_t>(&WebSocketModule::doSetDriver), "I");
+    addCommand(static_cast<cmd_t>(&WebSocketModule::doGetDriver), "");
   }
 
   void initModule() override {
@@ -497,6 +499,9 @@ public:
     addByte(WS_OK);
   }
 
+  void doSetDriver();
+  void doGetDriver();
+
   void doClose() {
     if (!post_ctl(CTL_CLOSE, 0, nullptr, 0)) {
       error(WS_ERR_BUSY);
@@ -506,5 +511,20 @@ public:
     addByte(WS_OK);
   }
 };
+
+// The resident Z80 driver (WSDRV) registers the address of its jump table
+// here when it loads, so programs in any language can find it with
+// WS_CMD_GET_DRIVER instead of a DOS-specific lookup. 0 = no driver.
+static uint16_t driver_addr = 0;
+
+void WebSocketModule::doSetDriver() {
+  driver_addr = I(0);
+  addByte(WS_OK);
+}
+
+void WebSocketModule::doGetDriver() {
+  addByte(WS_OK);
+  addInt(driver_addr);
+}
 
 WebSocketModule theWebSocketModule(WS_MODULE_ID);

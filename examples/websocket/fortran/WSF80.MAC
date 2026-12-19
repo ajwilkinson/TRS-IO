@@ -1,0 +1,156 @@
+; WSF80.MAC: Microsoft FORTRAN-80 interface to WSDRV (LDOS 5.3.1, Model I).
+; Assemble with M80 and link with L80 next to the FORTRAN program:
+;
+;   M80 =WSF80
+;   F80 =WSTEST
+;   L80 WSTEST,WSF80,WSTEST/N/E
+;
+; F80 passes every argument by address. The addresses of the first three
+; arguments come in HL, DE and BC. With more than three, BC instead points
+; to a list holding the addresses of argument 3 onwards.
+; INTEGER is 2 bytes. Byte buffers are LOGICAL arrays (1 byte each).
+;
+;   CALL WSFIND(IST)                IST = 0 when WSDRV is loaded, else -1
+;   CALL WSOPEN(IST)                open the URL set in the TRS-IO web UI
+;   CALL WSSEND(BUF,N,IST)          send N bytes of BUF as a text message
+;   CALL WSRECV(BUF,MAX,N,IOP,IFL)  MAX 1-255. N = bytes copied or -1 if
+;                                   nothing waits, IOP = opcode (1 text,
+;                                   2 binary), IFL = 1 if more follows
+;   CALL WSSTAT(IS)                 IS = 0 down, 1 connecting, 2 up
+;   CALL WSCLOS(IST)
+;
+; IST is 0 or a TRS-IO error code (doc/websocket.md).
+
+        .Z80
+        ENTRY   WSFIND,WSOPEN,WSSEND,WSRECV,WSSTAT,WSCLOS
+
+HIGHM   EQU     4049H           ; HIGH$
+
+; Stores A, zero-extended, at the INTEGER whose address is in HL.
+STA:    LD      (HL),A
+        INC     HL
+        LD      (HL),0
+        RET
+
+; Calls the WSDRV entry at offset E. Keeps A, BC and HL for the driver.
+DRV:    PUSH    HL
+        LD      HL,(BASE)
+        LD      D,0
+        ADD     HL,DE
+        EX      (SP),HL
+        RET
+
+WSFIND: PUSH    HL              ; address of IST
+        LD      HL,(HIGHM)
+        INC     HL
+        LD      L,0
+FPAGE:  PUSH    HL
+        LD      DE,18           ; signature offset
+        ADD     HL,DE
+        LD      DE,SIG
+        LD      B,5
+FCMP:   LD      A,(DE)
+        CP      (HL)
+        JR      NZ,FNEXT
+        INC     HL
+        INC     DE
+        DJNZ    FCMP
+        POP     HL
+        LD      (BASE),HL
+        POP     HL
+        XOR     A
+        JP      STA
+FNEXT:  POP     HL
+        INC     H
+        JR      NZ,FPAGE
+        POP     HL
+        LD      (HL),0FFH       ; -1
+        INC     HL
+        LD      (HL),0FFH
+        RET
+
+WSOPEN: PUSH    HL
+        LD      HL,0            ; configured URL
+        LD      E,0
+        CALL    DRV
+        POP     HL
+        JP      STA
+
+WSSEND: PUSH    BC              ; address of IST
+        EX      DE,HL           ; HL = address of N, DE = BUF
+        LD      C,(HL)
+        INC     HL
+        LD      B,(HL)          ; BC = N
+        EX      DE,HL           ; HL = BUF
+        LD      A,1             ; text
+        LD      E,3
+        CALL    DRV
+        POP     HL
+        JP      STA
+
+WSRECV: PUSH    BC              ; list: addresses of N, IOP, IFL
+        EX      DE,HL
+        LD      B,(HL)          ; B = MAX (low byte)
+        EX      DE,HL           ; HL = BUF
+        LD      A,B
+        OR      A
+        JR      NZ,RMAX
+        DEC     B               ; MAX = 0 means 255
+RMAX:   LD      E,6
+        CALL    DRV
+        EX      (SP),HL         ; HL = list
+        INC     A
+        JR      Z,RNONE
+        PUSH    DE              ; D = opcode, E = flags
+        LD      E,(HL)
+        INC     HL
+        LD      D,(HL)          ; DE = address of N
+        INC     HL
+        EX      DE,HL
+        LD      (HL),C
+        INC     HL
+        LD      (HL),0
+        EX      DE,HL
+        POP     BC              ; B = opcode, C = flags
+        LD      E,(HL)
+        INC     HL
+        LD      D,(HL)          ; DE = address of IOP
+        INC     HL
+        EX      DE,HL
+        LD      (HL),B
+        INC     HL
+        LD      (HL),0
+        EX      DE,HL
+        LD      E,(HL)
+        INC     HL
+        LD      D,(HL)          ; DE = address of IFL
+        EX      DE,HL
+        LD      A,C
+        POP     DE
+        JP      STA
+RNONE:  LD      E,(HL)
+        INC     HL
+        LD      D,(HL)
+        EX      DE,HL
+        LD      (HL),0FFH       ; N = -1
+        INC     HL
+        LD      (HL),0FFH
+        POP     HL
+        RET
+
+WSSTAT: PUSH    HL
+        LD      E,9
+        CALL    DRV
+        POP     HL
+        JP      STA
+
+WSCLOS: PUSH    HL
+        LD      E,12
+        CALL    DRV
+        POP     HL
+        JP      STA
+
+SIG:    DB      'WSDRV'
+BASE:   DW      0
+
+        END

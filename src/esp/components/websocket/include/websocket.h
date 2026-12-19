@@ -25,6 +25,8 @@
 #define WS_CMD_RECV     4
 #define WS_CMD_SET_IRQ  5
 #define WS_CMD_CLOSE    6
+#define WS_CMD_SET_DRIVER 7
+#define WS_CMD_GET_DRIVER 8
 
 // First byte of every reply
 #define WS_OK    0
