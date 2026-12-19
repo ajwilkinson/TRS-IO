@@ -61,7 +61,7 @@ static char line[64];
 void main(void)
 {
     unsigned int r, state, n = 0;
-    unsigned char op, flags, sflags;
+    unsigned char op, flags, sflags, tick = 0;
     int len, i;
     char k;
 
@@ -102,9 +102,17 @@ void main(void)
             if (!(flags & WS_MORE))
                 putch('\r');
         }
-        ws_status(&sflags, 0);
-        if (sflags & WS_DROPPED)
-            puts_("[MESSAGES DROPPED]\r");
+        /* Ask TRS-IO about the link only every 256th pass: status is a
+         * port 31 command, while ws_recv above only reads TRS-80 memory. */
+        if (++tick == 0) {
+            state = ws_status(&sflags, 0);
+            if (sflags & WS_DROPPED)
+                puts_("[MESSAGES DROPPED]\r");
+            if (state != WS_UP) {
+                puts_("CONNECTION LOST\r");
+                break;
+            }
+        }
 
         k = getkey();
         if (k == 0)

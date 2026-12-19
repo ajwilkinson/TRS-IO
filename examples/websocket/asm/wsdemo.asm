@@ -60,7 +60,7 @@ wait_up:
         ld      hl, m_conn
         call    DSPLY
 wu_loop:
-        ld      bc, 0                   ; ~0.1 s
+        ld      bc, 0                   ; 65536 loops, about 1 s
 wu_delay:
         dec     bc
         ld      a, b
@@ -121,15 +121,18 @@ msg_end:
         jr      main_loop
 
 no_msg:
+        ld      hl, tick                ; ask TRS-IO about the link only
+        inc     (hl)                    ; every 256th idle pass, because
+        jr      nz, keys                ; status is a port 31 command
 c_status2:
         call    0
         cp      2
-        jr      nz, dropped
-        call    KBD
+        jr      nz, lost
+keys:   call    KBD
         cp      1                       ; BREAK
         jr      nz, main_loop
         jr      done
-dropped:
+lost:
         ld      hl, m_lost
         call    DSPLY
 done:
@@ -176,4 +179,5 @@ m_up:   defb    "Connected. BREAK quits.", 0x0d
 m_bin:  defb    "[binary message]", 0x0d
 m_lost: defb    "Connection lost", 0x0d
 m_bye:  defb    "Closed", 0x0d
+tick:   defb    0
 buf:    defs    255

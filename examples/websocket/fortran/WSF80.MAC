@@ -59,7 +59,7 @@ FCMP:   LD      A,(DE)
         LD      (BASE),HL
         POP     HL
         XOR     A
-        JR      STA
+        JP      STA
 FNEXT:  POP     HL
         INC     H
         JR      NZ,FPAGE
@@ -74,7 +74,7 @@ WSOPEN: PUSH    HL
         LD      E,0
         CALL    DRV
         POP     HL
-        JR      STA
+        JP      STA
 
 WSSEND: PUSH    BC              ; address of IST
         EX      DE,HL           ; HL = address of N, DE = BUF
@@ -86,7 +86,7 @@ WSSEND: PUSH    BC              ; address of IST
         LD      E,3
         CALL    DRV
         POP     HL
-        JR      STA
+        JP      STA
 
 WSRECV: PUSH    BC              ; list: addresses of N, IOP, IFL
         EX      DE,HL
@@ -127,7 +127,7 @@ RMAX:   LD      E,6
         EX      DE,HL
         LD      A,C
         POP     DE
-        JR      STA
+        JP      STA
 RNONE:  LD      E,(HL)
         INC     HL
         LD      D,(HL)
@@ -142,13 +142,13 @@ WSSTAT: PUSH    HL
         LD      E,9
         CALL    DRV
         POP     HL
-        JR      STA
+        JP      STA
 
 WSCLOS: PUSH    HL
         LD      E,12
         CALL    DRV
         POP     HL
-        JR      STA
+        JP      STA
 
 SIG:    DB      'WSDRV'
 BASE:   DW      0

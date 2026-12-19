@@ -49,6 +49,8 @@ The entries keep IX and IY. Error codes are listed in `doc/websocket.md`.
 
 ## Examples
 
+Each folder has a GUIDE.md that walks through its example almost line by line: [BASIC](basic/GUIDE.md), [C](c/GUIDE.md), [assembly](asm/GUIDE.md), [FORTRAN-80](fortran/GUIDE.md).
+
 | Language | Files | Interface |
 | --- | --- | --- |
 | BASIC (any Level II Disk BASIC) | `basic/WSUSR.BAS` | `USR` with a parameter array |
