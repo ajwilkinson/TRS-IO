@@ -154,6 +154,90 @@ static void init_smb_credentials()
 }
 
 
+//-----WebSocket--------------------------------------------------
+
+#define WS_KEY_URL "ws_url"
+#define WS_KEY_HEADERS "ws_headers"
+#define WS_KEY_SUBPROTOCOL "ws_subproto"
+#define WS_KEY_INSECURE "ws_insecure"
+#define WS_KEY_CA_PEM "ws_ca_pem"
+
+static string ws_url;
+static string ws_headers;
+static string ws_subprotocol;
+static string ws_insecure;
+static string ws_ca_pem;
+
+string& settings_get_ws_url()
+{
+  return ws_url;
+}
+
+string& settings_get_ws_headers()
+{
+  return ws_headers;
+}
+
+string& settings_get_ws_subprotocol()
+{
+  return ws_subprotocol;
+}
+
+void settings_set_ws_url(const string& url)
+{
+  nvs_set_str(storage, WS_KEY_URL, url.c_str());
+  ws_url = url;
+}
+
+void settings_set_ws_headers(const string& headers)
+{
+  nvs_set_str(storage, WS_KEY_HEADERS, headers.c_str());
+  ws_headers = headers;
+}
+
+void settings_set_ws_subprotocol(const string& subprotocol)
+{
+  nvs_set_str(storage, WS_KEY_SUBPROTOCOL, subprotocol.c_str());
+  ws_subprotocol = subprotocol;
+}
+
+string& settings_get_ws_insecure()
+{
+  return ws_insecure;
+}
+
+bool settings_ws_accept_any_cert()
+{
+  return ws_insecure == "1";
+}
+
+string& settings_get_ws_ca_pem()
+{
+  return ws_ca_pem;
+}
+
+void settings_set_ws_insecure(const string& insecure)
+{
+  nvs_set_str(storage, WS_KEY_INSECURE, insecure.c_str());
+  ws_insecure = insecure;
+}
+
+void settings_set_ws_ca_pem(const string& pem)
+{
+  nvs_set_str(storage, WS_KEY_CA_PEM, pem.c_str());
+  ws_ca_pem = pem;
+}
+
+static void init_ws_settings()
+{
+  get_nvs_string(WS_KEY_URL, ws_url);
+  get_nvs_string(WS_KEY_HEADERS, ws_headers);
+  get_nvs_string(WS_KEY_SUBPROTOCOL, ws_subprotocol);
+  get_nvs_string(WS_KEY_INSECURE, ws_insecure);
+  get_nvs_string(WS_KEY_CA_PEM, ws_ca_pem);
+}
+
+
 //-----ROM--------------------------------------------------------
 
 #define KEY_ROM_PREFIX "rom_"
@@ -389,6 +473,7 @@ void init_settings()
   init_tz();
   init_wifi_credentials();
   init_smb_credentials();
+  init_ws_settings();
   init_rom();
   init_screen_color();
   init_printer_en();
