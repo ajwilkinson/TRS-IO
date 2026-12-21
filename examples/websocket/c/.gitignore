@@ -1,0 +1,9 @@
+*.rel
+*.ihx
+*.lk
+*.lst
+*.map
+*.noi
+*.sym
+*.asm
+*.cmd
