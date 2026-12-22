@@ -50,6 +50,12 @@ string& settings_get_ws_subprotocol();
 void settings_set_ws_url(const string& url);
 void settings_set_ws_headers(const string& headers);
 void settings_set_ws_subprotocol(const string& subprotocol);
+// Channel to join on a websocketeer server, and the name to join it with.
+// An empty channel means the server is an ordinary WebSocket server.
+string& settings_get_ws_name();
+string& settings_get_ws_channel();
+void settings_set_ws_name(const string& name);
+void settings_set_ws_channel(const string& channel);
 // "1" = accept any server certificate (self-signed, expired, wrong name).
 string& settings_get_ws_insecure();
 bool settings_ws_accept_any_cert();

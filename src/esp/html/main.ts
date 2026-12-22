@@ -51,6 +51,9 @@ interface Status {
     ws_url: string,
     ws_headers: string,
     ws_subprotocol: string,
+    // Channel on a websocketeer server, and our name in it:
+    ws_name: string,
+    ws_channel: string,
     // 1 = accept any server certificate:
     ws_insecure: number,
     // Optional trusted certificate (PEM):
@@ -349,6 +352,8 @@ function updateSettingsForm(status: Status): void {
     updateSettingsField("ws_url", status.ws_url);
     updateSettingsField("ws_headers", status.ws_headers);
     updateSettingsField("ws_subprotocol", status.ws_subprotocol);
+    updateSettingsField("ws_name", status.ws_name);
+    updateSettingsField("ws_channel", status.ws_channel);
     updateSettingsEnumField("ws_insecure", (status.ws_insecure ?? 0).toString());
     updateSettingsField("ws_ca_pem", status.ws_ca_pem);
 
@@ -1091,6 +1096,8 @@ async function saveSettings(): Promise<void> {
         ws_url: getSettingsField("ws_url"),
         ws_headers: getSettingsField("ws_headers"),
         ws_subprotocol: getSettingsField("ws_subprotocol"),
+        ws_name: getSettingsField("ws_name"),
+        ws_channel: getSettingsField("ws_channel"),
         ws_insecure: parseInt(getSettingsEnumField("ws_insecure")),
         ws_ca_pem: getSettingsField("ws_ca_pem"),
         keyboard_layout: keyboardSelect.selectedIndex,

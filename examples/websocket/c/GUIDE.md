@@ -313,17 +313,19 @@ First, it empties everything WSDRV has collected. Each call only copies from TRS
 ```c
             if (op == WS_TEXT)
                 for (i = 0; i < len; i++)
-                    putch(rx[i]);
+                    show(rx[i]);
             else {
                 puts_("[BINARY ");
                 putnum(len);
                 putch(']');
             }
-            if (!(flags & WS_MORE))
+            if (!(flags & WS_MORE)) {
                 putch('\r');
+                in_name = 1;
+            }
         }
 ```
-Text is printed as is. Binary messages are only reported by size. A message longer than 255 bytes arrives as several pieces, with `WS_MORE` set on all but the last, so the line ends only after the last piece.
+Text is printed by `show`. It prints every character as is, except zero bytes. A message from a [channel](../../../doc/websocket.md#channels) is the sender's name, a zero byte, the text and another zero byte, so `show` prints the first zero byte of a message as `: ` and skips the other one. `in_name` remembers whether the first one is still to come. Binary messages are only reported by size. A message longer than 255 bytes arrives as several pieces, with `WS_MORE` set on all but the last, so the line ends only after the last piece.
 
 ```c
         if (++tick == 0) {

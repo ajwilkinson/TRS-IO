@@ -314,6 +314,7 @@ in the **WebSocket** section:
 | URL | The server to connect to, for example `wss://echo.websocket.org`. Required unless your program passes its own URL. |
 | Headers | Optional extra HTTP header lines for the handshake, for example `Authorization: Bearer abc123`. |
 | Subprotocol | Optional `Sec-WebSocket-Protocol` value, if the server needs one. |
+| Channel, Name | Optional. The channel to join on a [websocketeer](https://github.com/ajwilkinson/websocketeer) server, and the name to use there. This lets several machines talk to each other. See [doc/websocket.md](doc/websocket.md#channels). |
 | Certificates | **Verify** (default) checks `wss://` servers against a bundle of common public CAs. **Accept any** skips certificate checks. Only use that on a network you trust. |
 | Trusted cert | Optional PEM certificate, for example your server's self-signed certificate. When set, only this certificate is trusted. The host name must still match. This is the safer way to use a self-signed server. |
 

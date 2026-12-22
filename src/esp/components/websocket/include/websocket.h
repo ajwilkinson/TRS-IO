@@ -10,6 +10,10 @@
  * web UI (ws_url). The connection is only opened when the TRS-80 sends
  * WS_CMD_CONNECT. Incoming frames are queued in a ring buffer and fetched
  * with WS_CMD_RECV. See doc/websocket.md for the wire protocol.
+ *
+ * When a channel is configured (ws_channel), the server is a websocketeer
+ * server: the ESP joins the channel as soon as it is connected, and converts
+ * text to and from the server's format. See ws_channel.h.
  */
 
 #define WS_MODULE_ID 2
@@ -40,6 +44,7 @@
 #define WS_ERR_ALREADY_OPEN  5
 #define WS_ERR_INIT          6
 #define WS_ERR_BAD_OPCODE    7
+#define WS_ERR_BAD_DATA      8
 
 // Connection states reported by WS_CMD_STATUS
 #define WS_STATE_DOWN       0

@@ -692,6 +692,8 @@ static bool mongoose_handle_config(struct mg_http_message* message,
   extract_post_param(json, "ws_url", settings_set_ws_url, settings_get_ws_url);
   extract_post_param(json, "ws_headers", settings_set_ws_headers, settings_get_ws_headers);
   extract_post_param(json, "ws_subprotocol", settings_set_ws_subprotocol, settings_get_ws_subprotocol);
+  extract_post_param(json, "ws_name", settings_set_ws_name, settings_get_ws_name);
+  extract_post_param(json, "ws_channel", settings_set_ws_channel, settings_get_ws_channel);
   extract_post_param(json, "ws_insecure", settings_set_ws_insecure, settings_get_ws_insecure);
   extract_post_param(json, "ws_ca_pem", settings_set_ws_ca_pem, settings_get_ws_ca_pem);
 
@@ -781,6 +783,12 @@ static void mongoose_handle_status(char** response,
   }
   if (!settings_get_ws_subprotocol().empty()) {
     cJSON_AddStringToObject(s, "ws_subprotocol", settings_get_ws_subprotocol().c_str());
+  }
+  if (!settings_get_ws_name().empty()) {
+    cJSON_AddStringToObject(s, "ws_name", settings_get_ws_name().c_str());
+  }
+  if (!settings_get_ws_channel().empty()) {
+    cJSON_AddStringToObject(s, "ws_channel", settings_get_ws_channel().c_str());
   }
   cJSON_AddNumberToObject(s, "ws_insecure", settings_ws_accept_any_cert() ? 1 : 0);
   if (!settings_get_ws_ca_pem().empty()) {

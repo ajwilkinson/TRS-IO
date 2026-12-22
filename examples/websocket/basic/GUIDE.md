@@ -113,11 +113,14 @@ Command 4 is receive. `VARPTR(M$)` gives the address of `M$`'s descriptor: its l
 
 ```
 1040 IF R < 0 THEN 1100
-1050 PRINT LEFT$(M$, R);
+1044 N = INSTR(M$, CHR$(0)) : IF N >= R THEN N = 0
+1048 IF N > 0 THEN PRINT LEFT$(M$, N-1); ": ";
+1050 PRINT MID$(M$, N+1, R-N);
 1060 IF (P%(4) AND 1) = 0 THEN PRINT
 ```
 - `R = -1` means nothing was waiting, so the program skips to the keyboard.
-- Otherwise `R` bytes arrived, and `LEFT$` prints just those.
+- Otherwise `R` bytes arrived, and `MID$` prints just those.
+- A message from a [channel](../../../doc/websocket.md#channels) is the sender's name, a zero byte, the text and another zero byte. `INSTR` finds the first zero byte, and the name in front of it is printed as `NAME: `. If the only zero byte is the last one, or there is none in this message (`M$` can hold an old one further along), `N` becomes 0 and everything is printed as text.
 - A message longer than 255 bytes comes in pieces. Every piece except the last has bit 0 of `P%(4)` set. The program ends the screen line only after the last piece, so a long message prints as one block.
 - `P%(3)` holds the opcode: 1 for text, 2 for binary. This example prints both as text.
 
@@ -219,9 +222,12 @@ This is the same logic as WSUSR's lines 510–680, in three statements. There's 
 
 ```
 1030 CMD"WS RECV",M$,L%
-1040 IF L% >= 0 THEN PRINT LEFT$(M$, L%)
+1040 IF L% < 0 THEN 1100
+1060 N = INSTR(M$, CHR$(0)) : IF N >= L% THEN N = 0
+1070 IF N > 0 THEN PRINT LEFT$(M$, N-1); ": ";
+1080 PRINT MID$(M$, N+1, L%-N)
 ```
-This gets the next waiting message (up to `LEN(M$)` bytes) and prints it. `CMD"WS RECV"` doesn't return the "more" flag, so a message longer than 255 bytes prints over several lines. Use the `USR` interface if you need the flag. The keyboard and send code works as in WSUSR, with `CMD"WS SEND",L$` in place of command 3.
+This gets the next waiting message (up to `LEN(M$)` bytes) and prints it, with the sender's name first if it came from a channel, as in WSUSR. `CMD"WS RECV"` doesn't return the "more" flag, so a message longer than 255 bytes prints over several lines. Use the `USR` interface if you need the flag. The keyboard and send code works as in WSUSR, with `CMD"WS SEND",L$` in place of command 3.
 
 ### Lines 9000–9120: find WSDRV
 
