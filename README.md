@@ -1,5 +1,14 @@
 # TRS-IO
 
+> **About this fork.** This repository is a fork of
+> [apuder/TRS-IO](https://github.com/apuder/TRS-IO). Its sole purpose is to add
+> **WebSocket support** (`ws://` and `wss://`) on top of the great work done
+> there. Everything else in TRS-IO (the hardware, the FPGA designs, RetroStore,
+> FreHD emulation, SMB and SD card access, TCP, the virtual printer and
+> PocketTRS) comes from the original project. We're very grateful to everyone
+> who built it and contributed to it. See [WebSocket client](#websocket-client)
+> below for what this fork adds.
+
 TRS-IO gives a TRS-80 Model 1/III online capabilities and provides
 access to a variety of services. TRS-IO currently features the
 following capabilities:
@@ -9,6 +18,7 @@ following capabilities:
 3. Access to files mounted on a SMB share or located on a micro-SD card
 4. Access to remote servers via TCP
 5. Virtual printer support
+6. A WebSocket client (`ws://` and `wss://`) with background receive (added by this fork, see [below](#websocket-client))
 
 The TRS-IO versions for the Model 1 and Model III have some additional features that
 are explained below. The following sections give an overview of TRS-IO as well as setup
@@ -188,6 +198,77 @@ The status LED indicates the state of TRS-IO:
 * Off: the status LED will be off during regular operations when TRS-IO is connected to the specified
   WiFi network and ready to accept commands from the TRS-80 Model III.
  
+### WebSocket client
+
+*Added by this fork.* TRS-IO can hold one WebSocket connection for the
+TRS-80. The ESP32 handles the network, TLS and WebSocket work and buffers
+incoming messages (64 KB, or 16 KB on a board without PSRAM), so the Z80 only ever
+copies bytes over port 31. The TRS-80 talks to it as TRS-IO module 2.
+
+#### Configuring the WebSocket
+
+Open the TRS-IO web interface ([trs-io.local](http://trs-io.local)) and fill
+in the **WebSocket** section:
+
+| Setting | Meaning |
+| --- | --- |
+| URL | The server to connect to, for example `wss://echo.websocket.org`. Required unless your program passes its own URL. |
+| Headers | Optional extra HTTP header lines for the handshake, for example `Authorization: Bearer abc123`. |
+| Subprotocol | Optional `Sec-WebSocket-Protocol` value, if the server needs one. |
+| Certificates | **Verify** (default) checks `wss://` servers against a bundle of common public CAs. **Accept any** skips certificate checks. Only use that on a network you trust. |
+| Trusted cert | Optional PEM certificate, for example your server's self-signed certificate. When set, only this certificate is trusted. The host name must still match. This is the safer way to use a self-signed server. |
+
+Click submit to save. Settings are kept in flash. TRS-IO doesn't connect at
+boot: it connects only when a TRS-80 program asks it to, and it doesn't
+reconnect on its own. If the server sends faster than the TRS-80 reads and
+that buffer fills, new messages are dropped and the program is told.
+
+#### Using it from the TRS-80
+
+There are two ways to use the WebSocket:
+
+1. **Directly over port 31.** This works on any DOS and model, with your
+   program polling for data. The command set (connect, status, send,
+   receive, close) is described in [doc/websocket.md](doc/websocket.md).
+   [examples/trs-nic/WSECHO.BAS](examples/trs-nic/WSECHO.BAS) is a short
+   BASIC test for the Model I that needs nothing else. It's a good first
+   check after setting the URL.
+2. **Through WSDRV, the background driver** (Model I, LDOS 5.3.1). Run
+   `WSDRV` at `LDOS Ready`. The driver loads into high memory and hooks LDOS's
+   25 ms heartbeat. When TRS-IO signals that data has arrived, WSDRV copies it
+   into a 2 KB buffer in TRS-80 memory. Your program reads messages from there
+   whenever it's ready, without waiting on the network. Source and build
+   instructions are in [src/trs/wsdrv](src/trs/wsdrv).
+
+WSDRV can be used from several languages. Each example folder has a
+GUIDE.md that walks through the code line by line:
+
+| Language | Example | Interface |
+| --- | --- | --- |
+| BASIC (any Level II Disk BASIC) | [WSUSR.BAS](examples/websocket/basic/WSUSR.BAS) | `USR` calls with a parameter array |
+| LDOS 5.3.1 Disk BASIC | [WSCMD.BAS](examples/websocket/basic/WSCMD.BAS) | `CMD"WS OPEN"`, `CMD"WS SEND",M$`, `CMD"WS RECV",M$,L%` ... |
+| C (SDCC) | [examples/websocket/c](examples/websocket/c) | `ws_open`, `ws_send`, `ws_recv` ... |
+| Z80 assembly | [examples/websocket/asm](examples/websocket/asm) | the driver's jump table |
+| FORTRAN-80 | [examples/websocket/fortran](examples/websocket/fortran) | `CALL WSOPEN(IST)` ... |
+
+[examples/websocket/README.md](examples/websocket/README.md) has the overview
+and the driver's calling conventions.
+
+#### Status
+
+The firmware side builds for all boards. WSDRV and the examples build, except
+the FORTRAN-80 sources, which need Microsoft M80/F80 on a TRS-80 or an
+emulator. None of it has been tested on real hardware or in an emulator yet,
+so please report what you find.
+
+#### Building
+
+The firmware builds with ESP-IDF 4.4.7, the same as the original project:
+`make BOARD=trs-io-m1 build` in `src/esp`. WSDRV and the examples need
+`z80asm`, SDCC 4.2 or later, and `python3`: run `make` in each folder. On
+Windows, all of this works under WSL2 (Ubuntu). Notes on moving the firmware
+to a newer ESP-IDF are in [doc/UpgradePath.md](doc/UpgradePath.md).
+
 ### FreHD
 
 TRS-IO is compatible with the popular <a
