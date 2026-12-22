@@ -27,6 +27,105 @@ as well as the KiCad schematics for the PCB (Printed Circuit Board).
 For the following descriptions it is assumed that an assembled TRS-IO
 card is available.
 
+### Quickstart: putting a build on your device
+
+This section takes a ready-made build and puts it on a TRS-IO device. No
+compiler is needed.
+
+> **New Model 1 or Model III card?** These steps update the ESP32 only. The
+> card's Tang Nano 9K FPGA must already be programmed. Its bitstream isn't part
+> of the builds: create it with Gowin's tools from the project for your card
+> version in [src/fpga](src/fpga).
+
+#### 1. Download the build for your board
+
+| Device | Board name | How to install |
+| --- | --- | --- |
+| TRS-IO card for the Model 1 | `trs-io-m1` | USB |
+| TRS-IO card for the Model III | `trs-io-m3` | USB |
+| TRS-IO++ | `trs-io-pp` | Web interface, or USB |
+| MiniTRS | `mini-trs` | Web interface, or USB |
+
+* **From a release:** open [Releases](../../releases) and download
+  `<board>-<version>.zip` for USB, or `<board>-<version>-update.tar` for the
+  web interface.
+* **From the latest build:** if there is no release yet, sign in to GitHub and
+  open the [Build workflow](../../actions/workflows/build.yml). Click the newest
+  run with a green check mark and download `firmware-<board>` under
+  **Artifacts**. Unzip it to get the same files as in a release.
+
+#### 2a. Install over USB
+
+Unzip `<board>-<version>.zip`. The folder holds several image files and
+`flash_args`, which tells the flashing tool where each one goes. One command
+writes them all. You need [Python 3](https://www.python.org/downloads/).
+
+Connect a USB **data** cable to the ESP32's micro-USB port, not the Nano 9K's
+USB-C port. If both the ESP32 and the Nano 9K will be connected to USB, remove
+the "VU" jumper first (see [Power Supply](#power-supply)). Then open a terminal
+in the unzipped folder, the one that contains `flash_args`.
+
+**Windows** (PowerShell). Find the port in Device Manager under *Ports (COM &
+LPT)* and use it in place of `COM5`:
+
+```powershell
+py -m pip install esptool
+py -m esptool --chip esp32 -p COM5 -b 921600 write_flash "@flash_args"
+```
+
+**macOS**. Find the port with `ls /dev/cu.*` and use it in place of
+`/dev/cu.usbserial-0001`:
+
+```sh
+python3 -m venv ~/esptool-env
+~/esptool-env/bin/python -m pip install esptool
+~/esptool-env/bin/python -m esptool --chip esp32 -p /dev/cu.usbserial-0001 -b 921600 write_flash "@flash_args"
+```
+
+**Linux**. Find the port with `ls /dev/ttyUSB* /dev/ttyACM*` and use it in
+place of `/dev/ttyUSB0`. On Debian and Ubuntu, first run
+`sudo apt install python3-venv`:
+
+```sh
+python3 -m venv ~/esptool-env
+~/esptool-env/bin/python -m pip install esptool
+~/esptool-env/bin/python -m esptool --chip esp32 -p /dev/ttyUSB0 -b 921600 write_flash "@flash_args"
+```
+
+The install lines are only needed the first time.
+
+#### 2b. Install from the web interface (TRS-IO++ and MiniTRS)
+
+Open [trs-io.local](http://trs-io.local), click **Upload Firmware** and choose
+the `-update.tar` file. This is the best way to update these boards, because it
+also reprograms the FPGA. Leave the power on until the status LED is no longer
+blue.
+
+#### 3. Check that it worked
+
+Restart the device. Saved settings such as WiFi are kept. On a new device the
+status LED blinks white: continue with [Configuring
+TRS-IO](#configuring-trs-io).
+
+#### If flashing fails
+
+* **No port shows up:** try another cable, since some only carry power. If that
+  doesn't help, install the driver for the USB chip on your ESP32 module,
+  usually
+  [CP210x](https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers)
+  or [CH340](https://www.wch-ic.com/downloads/CH341SER_EXE.html).
+* **It stops at "Connecting...":** hold the ESP32 module's BOOT button until
+  writing starts. On a TRS-IO++, hold PTRS RST, press ESP RST, and keep holding
+  PTRS RST for a few more seconds before you run the command.
+* **It fails partway through:** use `-b 115200` instead of `-b 921600`.
+* **"Permission denied" on Linux:** run `sudo usermod -aG dialout $USER`, then
+  log out and back in.
+* **It warns about the flash size:** the firmware is built for ESP32 modules
+  with 16 MB of flash.
+
+To make a build yourself or publish a release, see
+[doc/releasing.md](doc/releasing.md).
+
 ### Overview
 
 The figure below depicts the overall architecture. The TRS-80 machine
