@@ -27,7 +27,7 @@ that are committed to the repository:
 | Committed files | Built from | Rebuild with |
 |---|---|---|
 | `src/esp/html/built` | `src/esp/html` | `make build-html` in `src/esp` |
-| `loader_*.bin`, `loader_basic.cmd`, `rsclient.cmd` and `xray-*.bin` under `src/esp` | `src/loader`, `src/trs/rsc`, `src/trs/xray` | `make` in that folder, which also copies the result into `src/esp` |
+| `loader_*.bin`, `loader_basic.cmd`, `rsclient.cmd` and `xray-*.bin` under `src/esp` | `src/loader`, `src/trs/rsc`, `src/trs/xray` | `make` in `src/ihex2cmd`, `src/loader`, `src/trs/TRS-LIB`, `src/trs/rsc` and `src/trs/xray`, in that order. It copies the results into `src/esp`. Set `SDCC_PATH` first (`/usr/share/sdcc` on Ubuntu). |
 | `src/esp/fpga` (used by `trs-io-pp` and `mini-trs`) | `src/fpga` | Gowin's tools |
 
 After changing one of these sources, rebuild the files and commit them together
