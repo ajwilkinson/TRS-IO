@@ -69,8 +69,9 @@ pause:
 	@echo "Hold down PTRS RST and press ESP RST, then hold PTRS RST another few seconds."
 	@read -p "Press Enter when ready . . . "
 
-# Run this after changing static web files. Check the resulting file
-# into git.
+# Run this after changing the web pages in html/, and commit the resulting
+# files in html/built. The firmware build packs that committed copy and never
+# rebuilds it. CI fails if it is out of date. See doc/releasing.md.
 HTML_BUILT_DIR=html/built
 .PHONY: build-html
 build-html:

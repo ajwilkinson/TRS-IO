@@ -43,6 +43,7 @@ jobs:
             espressif/idf:v4.4.7 \
             make BOARD=${{ matrix.board }} ${{ matrix.target }}
 
+      # Zips the images built above with instructions for flashing them.
       - name: Package
         run: .github/scripts/package-firmware.sh ${{ matrix.board }} "$GITHUB_REF_NAME" dist
 
@@ -88,6 +89,7 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Zips the TRS-80 programs built above with the example sources.
       - name: Package
         run: .github/scripts/package-trs80.sh "$GITHUB_REF_NAME" dist
 
@@ -97,8 +99,11 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  # This job only checks. The firmware is built from the web pages committed in
+  # src/esp/html/built, so this rebuilds them from src/esp/html and fails if the
+  # committed copy is out of date. See doc/releasing.md.
   web-ui:
-    name: Web UI
+    name: Web UI check
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -117,7 +122,6 @@ jobs:
 
       - run: make build-html
 
-      # The firmware embeds the committed copy in html/built.
       - name: Check that html/built is up to date
         run: |
           if [ -n "$(git status --porcelain html/built)" ]; then
