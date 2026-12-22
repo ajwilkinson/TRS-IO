@@ -26,17 +26,23 @@ done
 cat > "$stage/$name/FLASHING.txt" <<EOF
 TRS-IO firmware $version for $board
 
-1. Install Python 3, then esptool:
+1. Install Python 3 and connect the ESP32's USB port.
 
-     Windows:      py -m pip install esptool
-     Linux/macOS:  python3 -m pip install esptool
+2. In this folder, run the commands for your system with your own port.
 
-2. Connect the ESP32's USB port and find its serial port.
+   Windows (PowerShell):
 
-3. In this folder, run the command below with your own port:
+     py -m pip install esptool
+     py -m esptool --chip esp32 -p COM5 -b 921600 write_flash "@flash_args"
 
-     Windows:      py -m esptool --chip esp32 -p COM5 -b 921600 write_flash "@flash_args"
-     Linux/macOS:  python3 -m esptool --chip esp32 -p /dev/ttyUSB0 -b 921600 write_flash "@flash_args"
+   Linux and macOS:
+
+     python3 -m venv ~/esptool-env
+     ~/esptool-env/bin/python -m pip install esptool
+     ~/esptool-env/bin/python -m esptool --chip esp32 -p /dev/ttyUSB0 -b 921600 write_flash "@flash_args"
+
+The quickstart in the README explains how to find the port and what to do if
+this fails: https://github.com/${GITHUB_REPOSITORY:-ajwilkinson/TRS-IO}#readme
 
 Saved settings (WiFi, SMB share and so on) are kept.
 This does not update the FPGA on a Model 1 or Model III card.
