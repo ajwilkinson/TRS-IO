@@ -197,13 +197,16 @@ FRESULT TRS_FS_SMB::f_readdir (
 FSIZE_t TRS_FS_SMB::f_tell (
                             FIL* fp   /* [IN] File object */
                             ) {
-  assert(0);
+  uint64_t offset = 0;
+
+  smb2_lseek(smb2, (struct smb2fh*) fp->f, 0, SEEK_CUR, &offset);
+  return offset;
 }
 
 FRESULT TRS_FS_SMB::f_sync (
                             FIL* fp     /* [IN] File object */
                             ) {
-  assert(0);
+  return (smb2_fsync(smb2, (struct smb2fh*) fp->f) == 0) ? FR_OK : FR_DISK_ERR;
 }
 
 FRESULT TRS_FS_SMB::f_lseek (
