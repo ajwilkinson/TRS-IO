@@ -55,6 +55,20 @@ static void putnum(unsigned int n)
         putch(b[--i]);
 }
 
+static unsigned char in_name;       /* no null seen in this message yet */
+
+/* Shows a received character. A message from a channel is the sender's name
+ * and the text, each followed by a null: show it as "NAME: TEXT". */
+static void show(char c)
+{
+    if (c)
+        putch(c);
+    else if (in_name) {
+        puts_(": ");
+        in_name = 0;
+    }
+}
+
 static unsigned char rx[255];
 static char line[64];
 
@@ -87,20 +101,23 @@ void main(void)
         return;
     }
     puts_("\rCONNECTED. BREAK QUITS.\r");
+    in_name = 1;
 
     for (;;) {
         /* Anything the driver received in the background. */
         while ((len = ws_recv(rx, sizeof rx, &op, &flags)) != WS_NONE) {
             if (op == WS_TEXT)
                 for (i = 0; i < len; i++)
-                    putch(rx[i]);
+                    show(rx[i]);
             else {
                 puts_("[BINARY ");
                 putnum(len);
                 putch(']');
             }
-            if (!(flags & WS_MORE))
+            if (!(flags & WS_MORE)) {
                 putch('\r');
+                in_name = 1;
+            }
         }
         /* Ask TRS-IO about the link only every 256th pass: status is a
          * port 31 command, while ws_recv above only reads TRS-80 memory. */

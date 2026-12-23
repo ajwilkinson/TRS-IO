@@ -5,6 +5,7 @@
 
 #include "trs-io.h"
 #include "websocket.h"
+#include "ws_channel.h"
 #include "settings.h"
 
 #include "freertos/FreeRTOS.h"
@@ -33,6 +34,9 @@ task). Each frame is stored as [opcode:1][length:4 LE][payload]. A frame
 only becomes visible to the consumer once it has been completely written.
 Frames that don't fit are dropped and the overflow flag is set.
 
+Channel mode: when a channel is configured, the connection only counts as up
+once the message that joins the channel has been sent. See ws_channel.h.
+
 ****/
 
 static const char* TAG = "WS";
@@ -60,6 +64,8 @@ static std::atomic<uint32_t> records_consumed(0);
 
 // Producer state for the frame being received
 static bool frame_dropping = false;
+static uint32_t frame_start = 0;
+static Utf8Decoder rx_decoder;
 
 // Consumer state for a partially read record
 static uint32_t rec_remaining = 0;
@@ -67,6 +73,8 @@ static uint8_t rec_opcode = WS_OPCODE_NONE;
 
 static std::atomic<bool> overflow(false);
 static std::atomic<int> link_state(WS_STATE_DOWN);
+// Whether this connection is to a channel. Set before connecting.
+static std::atomic<bool> channel_mode(false);
 static std::atomic<bool> irq_enabled(false);
 static std::atomic<bool> notify_req(false);
 
@@ -109,6 +117,33 @@ extern "C" bool ws_take_notify()
   return notify_req.exchange(false);
 }
 
+static void ring_append(const uint8_t* src, uint32_t len)
+{
+  ring_put(ring_write, src, len);
+  ring_write += len;
+}
+
+// Appends UTF-8 text to the ring in the TRS-80's character set. This never
+// takes more room than the UTF-8 did.
+static void ring_append_decoded(const char* src, uint32_t len)
+{
+  uint8_t chunk[128];
+  while (len > 0) {
+    uint32_t n = len < sizeof(chunk) ? len : sizeof(chunk);
+    ring_append(chunk, rx_decoder.decode(src, n, chunk));
+    src += n;
+    len -= n;
+  }
+}
+
+static void ring_put_header(uint32_t pos, uint8_t op, uint32_t len)
+{
+  uint8_t header[WS_RECORD_HEADER];
+  header[0] = op;
+  memcpy(header + 1, &len, sizeof(len));
+  ring_put(pos, header, WS_RECORD_HEADER);
+}
+
 // Called from the websocket client task only.
 static void on_data(const esp_websocket_event_data_t* data)
 {
@@ -119,6 +154,9 @@ static void on_data(const esp_websocket_event_data_t* data)
   }
 
   if (data->payload_offset == 0) {
+    if (op != WS_OPCODE_CONT) {
+      rx_decoder.reset();
+    }
     uint32_t need = WS_RECORD_HEADER + (uint32_t) data->payload_len;
     uint32_t used = ring_write - ring_head.load();
     frame_dropping = (ring == nullptr) || (need > ring_size - used);
@@ -126,22 +164,23 @@ static void on_data(const esp_websocket_event_data_t* data)
       overflow.store(true);
       ESP_LOGW(TAG, "RX ring full, dropping frame of %d bytes", data->payload_len);
     } else {
-      uint8_t header[WS_RECORD_HEADER];
-      uint32_t len = data->payload_len;
-      header[0] = op;
-      memcpy(header + 1, &len, sizeof(len));
-      ring_put(ring_write, header, WS_RECORD_HEADER);
+      // The header is written last, when the decoded length is known.
+      frame_start = ring_write;
       ring_write += WS_RECORD_HEADER;
     }
   }
 
   if (!frame_dropping && data->data_len > 0) {
-    ring_put(ring_write, (const uint8_t*) data->data_ptr, data->data_len);
-    ring_write += data->data_len;
+    if (channel_mode.load()) {
+      ring_append_decoded(data->data_ptr, data->data_len);
+    } else {
+      ring_append((const uint8_t*) data->data_ptr, data->data_len);
+    }
   }
 
   if (data->payload_offset + data->data_len >= data->payload_len) {
     if (!frame_dropping) {
+      ring_put_header(frame_start, op, ring_write - frame_start - WS_RECORD_HEADER);
       bool was_empty = !rx_pending();
       ring_committed.store(ring_write);
       records_committed++;
@@ -153,6 +192,17 @@ static void on_data(const esp_websocket_event_data_t* data)
   }
 }
 
+// Joins the configured channel. Called from the websocket client task as soon
+// as it is connected, so nothing else can be sent first.
+static bool join_channel(esp_websocket_client_handle_t ws)
+{
+  std::string request = ws_channel_join_request(settings_get_ws_name(),
+                                                settings_get_ws_channel());
+  int sent = esp_websocket_client_send_text(ws, request.data(), request.size(),
+                                            pdMS_TO_TICKS(WS_SEND_TIMEOUT_MS));
+  return sent == (int) request.size();
+}
+
 static void ws_event_handler(void* arg, esp_event_base_t base,
                              int32_t event_id, void* event_data)
 {
@@ -161,6 +211,12 @@ static void ws_event_handler(void* arg, esp_event_base_t base,
   switch (event_id) {
   case WEBSOCKET_EVENT_CONNECTED:
     ESP_LOGI(TAG, "Connected");
+    if (channel_mode.load() && !join_channel(data->client)) {
+      ESP_LOGE(TAG, "Cannot join the channel");
+      link_state.store(WS_STATE_DOWN);
+      notify();
+      break;
+    }
     link_state.store(WS_STATE_UP);
     notify();
     break;
@@ -218,6 +274,7 @@ static void do_connect(const char* url)
   destroy_client();
   // Tearing down an old client can report DISCONNECTED; we are connecting.
   link_state.store(WS_STATE_CONNECTING);
+  channel_mode.store(!settings_get_ws_channel().empty());
 
   static std::string headers;
   headers = settings_get_ws_headers();
@@ -420,12 +477,28 @@ public:
       error(WS_ERR_NOT_CONNECTED);
       return;
     }
-    char* copy = alloc_copy(X(0), len, false);
+    const void* payload = X(0);
+    uint32_t payload_len = len;
+    std::string message;
+    if (channel_mode.load()) {
+      if (opcode != WS_OPCODE_TEXT) {
+        error(WS_ERR_BAD_OPCODE);
+        return;
+      }
+      if (len > 0 && memchr(payload, '\0', len) != nullptr) {
+        error(WS_ERR_BAD_DATA);
+        return;
+      }
+      message = ws_channel_message((const uint8_t*) payload, len);
+      payload = message.data();
+      payload_len = message.size();
+    }
+    char* copy = alloc_copy(payload, payload_len, false);
     if (copy == nullptr) {
       error(WS_ERR_NO_MEMORY);
       return;
     }
-    if (!post_ctl(CTL_SEND, opcode, copy, len)) {
+    if (!post_ctl(CTL_SEND, opcode, copy, payload_len)) {
       error(WS_ERR_BUSY);
       return;
     }
