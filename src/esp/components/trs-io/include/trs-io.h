@@ -49,6 +49,7 @@ class TrsIO {
 private:
     static uint8_t receiveBuffer[];
     static uint8_t* receivePtr;
+    static bool receiveOverflow;
 
     static uint8_t sendBuffer[];
     static uint8_t* sendPtr;
@@ -87,6 +88,8 @@ private:
     command_t commands[TRS_IO_MAX_COMMANDS];
 
     static bool deferDoneFlag;
+
+    static void storeByte(uint8_t byte);
 
 protected:
     void addCommand(cmd_t proc, const char* signature) {

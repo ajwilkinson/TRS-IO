@@ -203,13 +203,15 @@ FRESULT TRS_FS_POSIX::f_readdir (
 FSIZE_t TRS_FS_POSIX::f_tell (
                             FIL* fp   /* [IN] File object */
                             ) {
-  assert(0);
+  long offset = ftell((FILE*) fp->f);
+  return (offset < 0) ? 0 : offset;
 }
 
 FRESULT TRS_FS_POSIX::f_sync (
                             FIL* fp     /* [IN] File object */
                             ) {
-  assert(0);
+  FILE* f = (FILE*) fp->f;
+  return (fflush(f) == 0 && fsync(fileno(f)) == 0) ? FR_OK : FR_DISK_ERR;
 }
 
 FRESULT TRS_FS_POSIX::f_lseek (

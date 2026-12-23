@@ -10,6 +10,7 @@ uint8_t* TrsIO::nextByteToSend;
 
 uint8_t TrsIO::receiveBuffer[TRS_IO_MAX_RECEIVE_BUFFER] EXT_RAM_ATTR;
 uint8_t* TrsIO::receivePtr;
+bool TrsIO::receiveOverflow;
 
 TrsIO* TrsIO::modules[TRS_IO_MAX_MODULES];
 TrsIO* TrsIO::currentModule;
@@ -68,6 +69,17 @@ void TrsIO::reset() {
     blob16 = nullptr;
     blob32 = nullptr;
     receivePtr = receiveBuffer;
+    receiveOverflow = false;
+}
+
+// Parameters that don't fit are dropped, but still counted by the parser so
+// that it stays in step with the Z80. The command is then not executed.
+void TrsIO::storeByte(uint8_t byte) {
+    if (receivePtr == receiveBuffer + TRS_IO_MAX_RECEIVE_BUFFER) {
+        receiveOverflow = true;
+        return;
+    }
+    *receivePtr++ = byte;
 }
 
 bool TrsIO::outZ80(uint8_t byte) {
@@ -95,13 +107,13 @@ bool TrsIO::outZ80(uint8_t byte) {
             signatureParams = currentModule->commands[cmd].signature;
             break;
         case STATE_ACCEPT_FIXED_LENGTH_PARAM:
-            *receivePtr++ = byte;
+            storeByte(byte);
             if (--bytesToRead == 0) {
                 break;
             }
             return true;
         case STATE_ACCEPT_STRING_PARAM:
-            *receivePtr++ = byte;
+            storeByte(byte);
             if (byte == 0) {
                 break;
             }
@@ -187,7 +199,12 @@ bool TrsIO::isIdle() {
 
 bool TrsIO::processInBackground() {
   deferDoneFlag = false;
-  currentModule->process();
+  if (receiveOverflow) {
+    // Empty reply: the Z80 reads 0xff
+    sendPtr = sendBuffer;
+  } else {
+    currentModule->process();
+  }
   nextByteToSend = sendBuffer;
   return deferDoneFlag;
 }
